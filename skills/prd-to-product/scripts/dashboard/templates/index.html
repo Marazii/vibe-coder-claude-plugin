@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vibe Coder — Build Dashboard</title>
+<style>
+/* ═══════════════════════════════════════════════ */
+/*  DESIGN SYSTEM                                  */
+/* ═══════════════════════════════════════════════ */
+:root {
+  --bg-primary: #0a0a0f;
+  --bg-secondary: #12121a;
+  --bg-card: #16161f;
+  --bg-elevated: #1c1c28;
+  --bg-hover: #22222f;
+  --border: #2a2a3a;
+  --border-subtle: #1e1e2e;
+  --text-primary: #e8e8f0;
+  --text-secondary: #8888a0;
+  --text-muted: #555570;
+  --accent: #7c6aff;
+  --accent-glow: rgba(124, 106, 255, 0.15);
+  --success: #34d399;
+  --success-bg: rgba(52, 211, 153, 0.1);
+  --warning: #fbbf24;
+  --warning-bg: rgba(251, 191, 36, 0.1);
+  --error: #f87171;
+  --error-bg: rgba(248, 113, 113, 0.1);
+  --info: #60a5fa;
+  --info-bg: rgba(96, 165, 250, 0.1);
+  --font-mono: 'SF Mono', 'Fira Code', 'JetBrains Mono', monospace;
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif;
+  --radius: 10px;
+  --radius-sm: 6px;
+  --shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
+  --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: var(--font-sans);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ═══════════════════════════════════════════════ */
+/*  LAYOUT                                         */
+/* ═══════════════════════════════════════════════ */
+.app {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  grid-template-rows: 64px 1fr;
+  min-height: 100vh;
+}
+
+/* ═══════════════════════════════════════════════ */
+/*  HEADER                                         */
+/* ═══════════════════════════════════════════════ */
+.header {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border);
+  z-index: 10;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.logo {
+  font-size: 18px;
+  font-weight: 700;
+  background: linear-gradient(135deg, var(--accent), #a78bfa);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  letter-spacing: -0.5px;
+}
+
+.build-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.build-status.running { background: var(--accent-glow); color: var(--accent); }
+.build-status.completed { background: var(--success-bg); color: var(--success); }
+.build-status.failed { background: var(--error-bg); color: var(--error); }
+.build-status.no_state { background: var(--info-bg); color: var(--info); }
+.build-status.planning { background: var(--warning-bg); color: var(--warning); }
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.build-status.running .status-dot,
+.build-status.in_progress .status-dot {
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.8); }
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.refresh-indicator {
+  font-size: 11px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+/* ═══════════════════════════════════════════════ */
+/*  SIDEBAR                                        */
+/* ═══════════════════════════════════════════════ */
+.sidebar {
+  background: var(--bg-secondary);
+  border-right: 1px solid var(--border);
+  padding: 16px 0;
+  overflow-y: auto;
+}
+
+.sidebar-section {
+  padding: 0 16px;
+  margin-bottom: 24px;
+}
+
+.sidebar-section h3 {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+  padding: 0 8px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background var(--transition);
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.nav-item:hover { background: var(--bg-hover); color: var(--text-primary); }
+.nav-item.active { background: var(--accent-glow); color: var(--accent); }
+
+.nav-icon { width: 18px; text-align: center; font-size: 14px; }
+
+/* ═══════════════════════════════════════════════ */
+/*  MAIN CONTENT                                   */
+/* ═══════════════════════════════════════════════ */
+.main {
+  padding: 24px;
+  overflow-y: auto;
+  background: var(--bg-primary);
+}
+
+.panel { display: none; }
+.panel.active { display: block; }
+
+/* ═══════════════════════════════════════════════ */
+/*  OVERVIEW PANEL                                 */
+/* ═══════════════════════════════════════════════ */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.stat-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  padding: 20px;
+  transition: border-color var(--transition);
+}
+
+.stat-card:hover { border-color: var(--border); }
+
+.stat-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.stat-value {
+  font-size: 32px;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  letter-spacing: -1px;
+}
+
+.stat-value.accent { color: var(--accent); }
+.stat-value.success { color: var(--success); }
+.stat-value.warning { color: var(--warning); }
+.stat-value.error { color: var(--error); }
+
+.stat-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+/* Progress bar */
+.progress-container {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-bottom: 24px;
+}
+
+.progress-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.progress-title {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.progress-percent {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.progress-bar {
+  height: 8px;
+  background: var(--bg-elevated);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), #a78bfa);
+  border-radius: 4px;
+  transition: width 0.5s ease;
+  min-width: 0;
+}
+
+/* Current task card */
+.current-task {
+  background: var(--bg-card);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-bottom: 24px;
+  box-shadow: 0 0 20px var(--accent-glow);
+}
+
+.current-task-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.current-task-badge {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  background: var(--accent);
+  color: #fff;
+  padding: 3px 10px;
+  border-radius: 12px;
+}
+
+.current-task-title {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.current-task-meta {
+  display: flex;
+  gap: 24px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.meta-item { display: flex; align-items: center; gap: 6px; }
+
+/* ═══════════════════════════════════════════════ */
+/*  TASKS PANEL                                    */
+/* ═══════════════════════════════════════════════ */
+.task-list { display: flex; flex-direction: column; gap: 8px; }
+
+.task-item {
+  display: grid;
+  grid-template-columns: 40px 1fr 100px 80px 100px;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all var(--transition);
+}
+
+.task-item:hover {
+  border-color: var(--border);
+  background: var(--bg-elevated);
+}
+
+.task-item.active-task {
+  border-color: var(--accent);
+  box-shadow: 0 0 12px var(--accent-glow);
+}
+
+.task-id {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.task-title-cell {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.task-phase {
+  font-size: 11px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.task-attempts {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.task-status-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.task-status-badge.pending { background: var(--bg-elevated); color: var(--text-muted); }
+.task-status-badge.specced { background: var(--info-bg); color: var(--info); }
+.task-status-badge.executed { background: var(--warning-bg); color: var(--warning); }
+.task-status-badge.completed { background: var(--success-bg); color: var(--success); }
+.task-status-badge.failed { background: var(--error-bg); color: var(--error); }
+.task-status-badge.in_progress { background: var(--accent-glow); color: var(--accent); }
+
+/* Task detail modal */
+.task-detail {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  margin-top: 16px;
+  display: none;
+}
+
+.task-detail.visible { display: block; }
+
+.task-detail h3 {
+  font-size: 16px;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.detail-item label {
+  display: block;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.detail-item span, .detail-item pre {
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+.error-log {
+  margin-top: 16px;
+  padding: 16px;
+  background: var(--error-bg);
+  border: 1px solid rgba(248, 113, 113, 0.2);
+  border-radius: var(--radius-sm);
+}
+
+.error-log h4 {
+  font-size: 12px;
+  color: var(--error);
+  margin-bottom: 8px;
+}
+
+.error-log-item {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--error);
+  padding: 4px 0;
+  border-bottom: 1px solid rgba(248, 113, 113, 0.1);
+}
+
+/* ═══════════════════════════════════════════════ */
+/*  SPECS PANEL                                    */
+/* ═══════════════════════════════════════════════ */
+.specs-layout {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  gap: 16px;
+  height: calc(100vh - 140px);
+}
+
+.specs-list {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  overflow-y: auto;
+}
+
+.spec-item {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+  cursor: pointer;
+  transition: background var(--transition);
+  font-size: 12px;
+}
+
+.spec-item:hover { background: var(--bg-elevated); }
+.spec-item.active { background: var(--accent-glow); border-left: 3px solid var(--accent); }
+
+.spec-item-name { font-weight: 600; margin-bottom: 2px; }
+.spec-item-meta { color: var(--text-muted); font-size: 11px; }
+
+.spec-viewer {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  padding: 24px;
+  overflow-y: auto;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  color: var(--text-secondary);
+}
+
+/* ═══════════════════════════════════════════════ */
+/*  LOG PANEL                                      */
+/* ═══════════════════════════════════════════════ */
+.log-viewer {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  padding: 24px;
+  height: calc(100vh - 140px);
+  overflow-y: auto;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  color: var(--text-secondary);
+}
+
+.log-viewer .log-heading { color: var(--accent); font-weight: 700; }
+.log-viewer .log-success { color: var(--success); }
+.log-viewer .log-error { color: var(--error); }
+.log-viewer .log-warning { color: var(--warning); }
+
+/* ═══════════════════════════════════════════════ */
+/*  FILES PANEL                                    */
+/* ═══════════════════════════════════════════════ */
+.files-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+}
+
+.file-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+  transition: border-color var(--transition);
+}
+
+.file-card:hover { border-color: var(--border); }
+
+.file-path {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 6px;
+  word-break: break-all;
+}
+
+.file-meta {
+  font-size: 11px;
+  color: var(--text-muted);
+  display: flex;
+  gap: 12px;
+}
+
+/* ═══════════════════════════════════════════════ */
+/*  CONSOLE PANEL                                  */
+/* ═══════════════════════════════════════════════ */
+.console {
+  background: #0c0c14;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  padding: 16px;
+  height: calc(100vh - 140px);
+  overflow-y: auto;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.console-entry {
+  padding: 4px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.03);
+}
+
+.console-time { color: var(--text-muted); margin-right: 8px; }
+.console-msg { color: var(--text-secondary); }
+.console-msg.info { color: var(--info); }
+.console-msg.success { color: var(--success); }
+.console-msg.error { color: var(--error); }
+.console-msg.warn { color: var(--warning); }
+
+/* ═══════════════════════════════════════════════ */
+/*  EMPTY STATES                                   */
+/* ═══════════════════════════════════════════════ */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 400px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.empty-state-icon {
+  font-size: 48px;
+  margin-bottom: 16px;
+  opacity: 0.3;
+}
+
+.empty-state h3 {
+  font-size: 16px;
+  margin-bottom: 8px;
+  color: var(--text-secondary);
+}
+
+.empty-state p {
+  font-size: 13px;
+  max-width: 400px;
+  line-height: 1.6;
+}
+
+/* ═══════════════════════════════════════════════ */
+/*  TIMELINE (Overview)                            */
+/* ═══════════════════════════════════════════════ */
+.timeline {
+  position: relative;
+  padding-left: 24px;
+}
+
+.timeline::before {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--border);
+}
+
+.timeline-item {
+  position: relative;
+  padding: 12px 0 12px 20px;
+}
+
+.timeline-item::before {
+  content: '';
+  position: absolute;
+  left: -20px;
+  top: 16px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--bg-elevated);
+  border: 2px solid var(--border);
+}
+
+.timeline-item.completed::before { background: var(--success); border-color: var(--success); }
+.timeline-item.active::before { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 8px var(--accent-glow); }
+.timeline-item.failed::before { background: var(--error); border-color: var(--error); }
+
+.timeline-title { font-size: 13px; font-weight: 500; }
+.timeline-meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+/* ═══════════════════════════════════════════════ */
+/*  SCROLLBAR                                      */
+/* ═══════════════════════════════════════════════ */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+/* ═══════════════════════════════════════════════ */
+/*  RESPONSIVE                                     */
+/* ═══════════════════════════════════════════════ */
+@media (max-width: 900px) {
+  .app { grid-template-columns: 1fr; }
+  .sidebar { display: none; }
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .specs-layout { grid-template-columns: 1fr; }
+  .task-item { grid-template-columns: 40px 1fr 80px; }
+  .task-phase, .task-attempts { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- HEADER -->
+  <header class="header">
+    <div class="header-left">
+      <span class="logo">VIBE CODER</span>
+      <div class="build-status no_state" id="buildStatus">
+        <span class="status-dot"></span>
+        <span id="buildStatusText">Waiting</span>
+      </div>
+    </div>
+    <div class="header-right">
+      <span class="refresh-indicator" id="lastRefresh">--</span>
+    </div>
+  </header>
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="sidebar-section">
+      <h3>Dashboard</h3>
+      <div class="nav-item active" data-panel="overview">
+        <span class="nav-icon">&#9632;</span> Overview
+      </div>
+      <div class="nav-item" data-panel="tasks">
+        <span class="nav-icon">&#9776;</span> Tasks
+      </div>
+      <div class="nav-item" data-panel="specs">
+        <span class="nav-icon">&#128196;</span> Specs
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <h3>Output</h3>
+      <div class="nav-item" data-panel="log">
+        <span class="nav-icon">&#128220;</span> Build Log
+      </div>
+      <div class="nav-item" data-panel="console">
+        <span class="nav-icon">&#9000;</span> Console
+      </div>
+      <div class="nav-item" data-panel="files">
+        <span class="nav-icon">&#128193;</span> Files
+      </div>
+    </div>
+    <div class="sidebar-section" id="tasksSidebar">
+      <h3>Task Progress</h3>
+      <div id="sidebarTaskList"></div>
+    </div>
+  </nav>
+
+  <!-- MAIN CONTENT -->
+  <main class="main">
+    <!-- OVERVIEW PANEL -->
+    <div class="panel active" id="panel-overview">
+      <div class="stats-grid" id="statsGrid">
+        <div class="stat-card">
+          <div class="stat-label">Total Tasks</div>
+          <div class="stat-value accent" id="statTotal">--</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Completed</div>
+          <div class="stat-value success" id="statCompleted">--</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Failed</div>
+          <div class="stat-value error" id="statFailed">--</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Total Attempts</div>
+          <div class="stat-value warning" id="statAttempts">--</div>
+        </div>
+      </div>
+
+      <div class="progress-container">
+        <div class="progress-header">
+          <span class="progress-title">Build Progress</span>
+          <span class="progress-percent" id="progressPercent">0%</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <div id="currentTaskCard"></div>
+
+      <h3 style="font-size: 14px; margin-bottom: 12px; color: var(--text-secondary);">Task Timeline</h3>
+      <div class="timeline" id="timeline"></div>
+    </div>
+
+    <!-- TASKS PANEL -->
+    <div class="panel" id="panel-tasks">
+      <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;">
+        <h2 style="font-size:18px; font-weight:600;">Tasks</h2>
+        <div style="font-size:12px; color:var(--text-muted);" id="tasksSummary"></div>
+      </div>
+      <div class="task-list" id="taskList"></div>
+      <div class="task-detail" id="taskDetail"></div>
+    </div>
+
+    <!-- SPECS PANEL -->
+    <div class="panel" id="panel-specs">
+      <h2 style="font-size:18px; font-weight:600; margin-bottom:16px;">Specs</h2>
+      <div class="specs-layout">
+        <div class="specs-list" id="specsList"></div>
+        <div class="spec-viewer" id="specViewer">Select a spec to view its contents.</div>
+      </div>
+    </div>
+
+    <!-- LOG PANEL -->
+    <div class="panel" id="panel-log">
+      <h2 style="font-size:18px; font-weight:600; margin-bottom:16px;">Build Log</h2>
+      <div class="log-viewer" id="logViewer">Loading...</div>
+    </div>
+
+    <!-- CONSOLE PANEL -->
+    <div class="panel" id="panel-console">
+      <h2 style="font-size:18px; font-weight:600; margin-bottom:16px;">Console</h2>
+      <div class="console" id="consoleViewer">
+        <div class="empty-state">
+          <div class="empty-state-icon">&#9000;</div>
+          <h3>Console Output</h3>
+          <p>Real-time events from the orchestrator will appear here as the build progresses.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- FILES PANEL -->
+    <div class="panel" id="panel-files">
+      <h2 style="font-size:18px; font-weight:600; margin-bottom:16px;">Project Files</h2>
+      <div class="files-grid" id="filesGrid">
+        <div class="empty-state">
+          <div class="empty-state-icon">&#128193;</div>
+          <h3>No Files Yet</h3>
+          <p>Files created during the build will appear here.</p>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════ */
+/*  STATE & POLLING                                */
+/* ═══════════════════════════════════════════════ */
+const POLL_INTERVAL = 2000;
+let currentState = null;
+let consoleEntries = [];
+let selectedTaskId = null;
+
+async function fetchJSON(url) {
+  try {
+    const r = await fetch(url);
+    return await r.json();
+  } catch { return null; }
+}
+
+function formatTime(iso) {
+  if (!iso) return '--';
+  const d = new Date(iso);
+  return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
+function formatBytes(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / 1048576).toFixed(1) + ' MB';
+}
+
+/* ═══════════════════════════════════════════════ */
+/*  RENDER FUNCTIONS                               */
+/* ═══════════════════════════════════════════════ */
+function renderBuildStatus(state) {
+  const el = document.getElementById('buildStatus');
+  const textEl = document.getElementById('buildStatusText');
+  const status = state?.status || 'no_state';
+  el.className = 'build-status ' + (status === 'in_progress' ? 'running' : status);
+  const labels = { no_state: 'Waiting', planning: 'Planning', in_progress: 'Running', completed: 'Completed', failed: 'Failed' };
+  textEl.textContent = labels[status] || status;
+}
+
+function renderStats(progress) {
+  if (!progress || progress.status === 'no_state') return;
+  document.getElementById('statTotal').textContent = progress.total;
+  document.getElementById('statCompleted').textContent = progress.completed;
+  document.getElementById('statFailed').textContent = progress.failed;
+  document.getElementById('statAttempts').textContent = progress.total_attempts;
+  document.getElementById('progressPercent').textContent = progress.percent_complete + '%';
+  document.getElementById('progressFill').style.width = progress.percent_complete + '%';
+}
+
+function renderCurrentTask(state) {
+  const container = document.getElementById('currentTaskCard');
+  if (!state?.tasks) { container.innerHTML = ''; return; }
+  const active = state.tasks.find(t => t.status !== 'completed' && t.status !== 'failed' && t.status !== 'pending');
+  if (!active) {
+    const next = state.tasks.find(t => t.status === 'pending');
+    if (!next && state.status === 'completed') {
+      container.innerHTML = `<div class="current-task" style="border-color: var(--success);box-shadow:0 0 20px var(--success-bg);">
+        <div class="current-task-header"><span class="current-task-badge" style="background:var(--success)">DONE</span>
+        <span class="current-task-title">Build Complete!</span></div>
+        <div class="current-task-meta"><span class="meta-item">All ${state.total_tasks} tasks completed successfully.</span></div></div>`;
+    } else { container.innerHTML = ''; }
+    return;
+  }
+  container.innerHTML = `
+    <div class="current-task">
+      <div class="current-task-header">
+        <span class="current-task-badge">NOW</span>
+        <span class="current-task-title">Task ${active.id}: ${active.title}</span>
+      </div>
+      <div class="current-task-meta">
+        <span class="meta-item">Phase: ${active.phase}</span>
+        <span class="meta-item">Status: ${active.status}</span>
+        <span class="meta-item">Attempts: ${active.attempts}/3</span>
+        ${active.started_at ? `<span class="meta-item">Started: ${formatTime(active.started_at)}</span>` : ''}
+      </div>
+    </div>`;
+}
+
+function renderTimeline(state) {
+  const container = document.getElementById('timeline');
+  if (!state?.tasks) { container.innerHTML = '<div class="empty-state"><h3>No tasks yet</h3><p>Start a build to see the timeline.</p></div>'; return; }
+  container.innerHTML = state.tasks.map(t => {
+    let cls = '';
+    if (t.status === 'completed') cls = 'completed';
+    else if (t.status === 'failed') cls = 'failed';
+    else if (t.status !== 'pending') cls = 'active';
+    return `<div class="timeline-item ${cls}">
+      <div class="timeline-title">${t.id}. ${t.title}</div>
+      <div class="timeline-meta">${t.phase} &middot; ${t.status}${t.attempts > 0 ? ` &middot; ${t.attempts} attempt(s)` : ''}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderSidebarTasks(state) {
+  const container = document.getElementById('sidebarTaskList');
+  if (!state?.tasks) { container.innerHTML = ''; return; }
+  container.innerHTML = state.tasks.map(t => {
+    let icon = '&#9675;'; // pending
+    if (t.status === 'completed') icon = '&#10003;';
+    else if (t.status === 'failed') icon = '&#10007;';
+    else if (t.status !== 'pending') icon = '&#9654;';
+    let color = 'var(--text-muted)';
+    if (t.status === 'completed') color = 'var(--success)';
+    else if (t.status === 'failed') color = 'var(--error)';
+    else if (t.status !== 'pending') color = 'var(--accent)';
+    return `<div style="display:flex;align-items:center;gap:8px;padding:4px 8px;font-size:11px;color:${color};">
+      <span>${icon}</span><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${t.id}. ${t.title}</span>
+    </div>`;
+  }).join('');
+}
+
+function renderTasksList(state) {
+  const container = document.getElementById('taskList');
+  const summary = document.getElementById('tasksSummary');
+  if (!state?.tasks) {
+    container.innerHTML = '<div class="empty-state"><h3>No Tasks</h3><p>Start a build to see tasks.</p></div>';
+    return;
+  }
+  const done = state.tasks.filter(t => t.status === 'completed').length;
+  summary.textContent = `${done} / ${state.tasks.length} completed`;
+  container.innerHTML = state.tasks.map(t => {
+    const isActive = t.status !== 'pending' && t.status !== 'completed' && t.status !== 'failed';
+    return `<div class="task-item ${isActive ? 'active-task' : ''}" onclick="selectTask(${t.id})">
+      <span class="task-id">#${t.id}</span>
+      <span class="task-title-cell">${t.title}</span>
+      <span class="task-phase">${t.phase}</span>
+      <span class="task-attempts">${t.attempts}/3</span>
+      <span class="task-status-badge ${t.status}">${t.status}</span>
+    </div>`;
+  }).join('');
+}
+
+function selectTask(id) {
+  selectedTaskId = id;
+  const state = currentState;
+  if (!state?.tasks) return;
+  const task = state.tasks.find(t => t.id === id);
+  if (!task) return;
+  const detail = document.getElementById('taskDetail');
+  detail.className = 'task-detail visible';
+  let errorHtml = '';
+  if (task.error_log && task.error_log.length > 0) {
+    errorHtml = `<div class="error-log"><h4>Error Log</h4>${task.error_log.map(e => `<div class="error-log-item">${e}</div>`).join('')}</div>`;
+  }
+  detail.innerHTML = `
+    <h3>Task ${task.id}: ${task.title}</h3>
+    <div class="detail-grid">
+      <div class="detail-item"><label>Phase</label><span>${task.phase}</span></div>
+      <div class="detail-item"><label>Status</label><span class="task-status-badge ${task.status}">${task.status}</span></div>
+      <div class="detail-item"><label>Attempts</label><span>${task.attempts} / 3</span></div>
+      <div class="detail-item"><label>Dependencies</label><span>${task.dependencies?.length ? task.dependencies.join(', ') : 'None'}</span></div>
+      <div class="detail-item"><label>Spec File</label><span>${task.spec_file || 'Not yet created'}</span></div>
+      <div class="detail-item"><label>Review</label><span>${task.review || 'Pending'}</span></div>
+      <div class="detail-item"><label>Started</label><span>${formatTime(task.started_at)}</span></div>
+      <div class="detail-item"><label>Completed</label><span>${formatTime(task.completed_at)}</span></div>
+    </div>
+    ${errorHtml}`;
+}
+
+async function renderSpecs() {
+  const data = await fetchJSON('/api/specs');
+  const container = document.getElementById('specsList');
+  if (!data?.specs?.length) {
+    container.innerHTML = '<div style="padding:24px;text-align:center;color:var(--text-muted);font-size:12px;">No specs generated yet.</div>';
+    return;
+  }
+  container.innerHTML = data.specs.map(s => `
+    <div class="spec-item" onclick="viewSpec('${s.filename}', this)">
+      <div class="spec-item-name">${s.filename}</div>
+      <div class="spec-item-meta">${formatBytes(s.size)}</div>
+    </div>`).join('');
+}
+
+async function viewSpec(filename, el) {
+  document.querySelectorAll('.spec-item').forEach(i => i.classList.remove('active'));
+  if (el) el.classList.add('active');
+  const data = await fetchJSON(`/api/spec-content?file=${encodeURIComponent(filename)}`);
+  document.getElementById('specViewer').textContent = data?.content || 'Failed to load spec.';
+}
+
+async function renderLog() {
+  const data = await fetchJSON('/api/log');
+  const viewer = document.getElementById('logViewer');
+  if (!data?.log) { viewer.textContent = 'No log entries yet.'; return; }
+  // Simple syntax highlighting
+  let html = data.log
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/^(#{1,4} .+)$/gm, '<span class="log-heading">$1</span>')
+    .replace(/PASSED/g, '<span class="log-success">PASSED</span>')
+    .replace(/FAILED/g, '<span class="log-error">FAILED</span>')
+    .replace(/COMPLETE/g, '<span class="log-success">COMPLETE</span>')
+    .replace(/WARNING/g, '<span class="log-warning">WARNING</span>');
+  viewer.innerHTML = html;
+}
+
+async function renderFiles() {
+  const data = await fetchJSON('/api/files');
+  const container = document.getElementById('filesGrid');
+  if (!data?.files?.length) {
+    container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">&#128193;</div><h3>No Files Yet</h3><p>Files created during the build will appear here.</p></div>';
+    return;
+  }
+  container.innerHTML = data.files.map(f => `
+    <div class="file-card">
+      <div class="file-path">${f.path}</div>
+      <div class="file-meta">
+        <span>${formatBytes(f.size)}</span>
+        <span>${formatTime(f.modified)}</span>
+      </div>
+    </div>`).join('');
+}
+
+function addConsoleEntry(msg, level = 'info') {
+  const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  consoleEntries.push({ time, msg, level });
+  if (consoleEntries.length > 500) consoleEntries.shift();
+  renderConsole();
+}
+
+function renderConsole() {
+  const container = document.getElementById('consoleViewer');
+  if (!consoleEntries.length) return;
+  container.innerHTML = consoleEntries.map(e =>
+    `<div class="console-entry"><span class="console-time">${e.time}</span><span class="console-msg ${e.level}">${e.msg}</span></div>`
+  ).join('');
+  container.scrollTop = container.scrollHeight;
+}
+
+/* ═══════════════════════════════════════════════ */
+/*  NAVIGATION                                     */
+/* ═══════════════════════════════════════════════ */
+document.querySelectorAll('.nav-item[data-panel]').forEach(item => {
+  item.addEventListener('click', () => {
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    item.classList.add('active');
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    const panelId = 'panel-' + item.dataset.panel;
+    document.getElementById(panelId)?.classList.add('active');
+    // Lazy-load panel data
+    if (item.dataset.panel === 'specs') renderSpecs();
+    if (item.dataset.panel === 'log') renderLog();
+    if (item.dataset.panel === 'files') renderFiles();
+  });
+});
+
+/* ═══════════════════════════════════════════════ */
+/*  POLLING LOOP                                   */
+/* ═══════════════════════════════════════════════ */
+async function poll() {
+  const state = await fetchJSON('/api/state');
+  const prevState = currentState;
+  currentState = state;
+
+  renderBuildStatus(state);
+
+  if (state && state.status !== 'no_state') {
+    const progress = await fetchJSON('/api/progress');
+    renderStats(progress);
+    renderCurrentTask(state);
+    renderTimeline(state);
+    renderSidebarTasks(state);
+    renderTasksList(state);
+
+    // Console: detect state transitions
+    if (prevState?.tasks && state.tasks) {
+      state.tasks.forEach((t, i) => {
+        const prev = prevState.tasks[i];
+        if (prev && prev.status !== t.status) {
+          const level = t.status === 'completed' ? 'success' : t.status === 'failed' ? 'error' : 'info';
+          addConsoleEntry(`Task ${t.id} (${t.title}): ${prev.status} -> ${t.status}`, level);
+        }
+        if (prev && prev.attempts < t.attempts && t.status !== 'completed') {
+          addConsoleEntry(`Task ${t.id}: Attempt ${t.attempts}/3`, 'warn');
+        }
+      });
+    }
+
+    // If selected task is open, refresh it
+    if (selectedTaskId) selectTask(selectedTaskId);
+  }
+
+  document.getElementById('lastRefresh').textContent = 'Updated: ' + new Date().toLocaleTimeString();
+}
+
+// Initial load + start polling
+poll();
+setInterval(poll, POLL_INTERVAL);
+addConsoleEntry('Dashboard initialized. Polling every 2s.', 'info');
+</script>
+</body>
+</html>

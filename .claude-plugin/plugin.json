@@ -1,0 +1,7 @@
+{
+  "name": "vibe-coder",
+  "description": "End-to-end autonomous product development — from idea to PRD to shipped code. Includes PRD generation, task orchestration, error recovery, and a live dashboard.",
+  "author": {
+    "name": "Maya Arazi"
+  }
+}
